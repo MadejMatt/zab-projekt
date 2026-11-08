@@ -29,6 +29,11 @@ docs/         treść zadania
 4. W VS Code wybierz kernel/interpreter `.venv`.
 
 ## Praca w zespole
-
-- Nowa biblioteka: `uv add nazwa`, potem commit `pyproject.toml` i `uv.lock`.
-- Po `git pull` uruchom `uv sync`.
+1. **Zanim zaczniesz pracę:** `git pull` (pobierz zmiany innych), potem `uv sync`.
+2. **Każdy notebook ma jednego właściciela.** Nie edytujemy cudzych notebooków;
+   jeśli trzeba coś zmienić, piszemy do autora.
+3. **Często i małymi kawałkami:** po skończeniu fragmentu
+   `git add .` → `git commit -m "co zrobiłem"` → `git push`.
+4. **Jeśli `git push` zostanie odrzucony** (ktoś wypchnął coś w międzyczasie):
+   najpierw `git pull`, potem ponownie `git push`.
+   Nowa biblioteka: `uv add nazwa`, potem commit `pyproject.toml` i `uv.lock`.
