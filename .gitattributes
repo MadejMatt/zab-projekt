@@ -1,0 +1,13 @@
+# jednolite końce linii u wszystkich (Windows/Linux/Mac)
+* text=auto eol=lf
+
+# surowe dane zostawiamy bajt w bajt
+*.csv -text
+
+# binaria
+*.pdf binary
+*.png binary
+
+*.ipynb filter=nbstripout
+*.zpln filter=nbstripout
+*.ipynb diff=ipynb

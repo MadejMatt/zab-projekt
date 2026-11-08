@@ -1,0 +1,20 @@
+# środowiska (osobne dla Windows / WSL)
+.venv/
+.venv-*/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Quarto
+.quarto/
+*_files/
+
+# wyniki pośrednie (generowane z kodu)
+output/*
+!output/.gitkeep
+
+# system / edytor
+.DS_Store
+Thumbs.db
