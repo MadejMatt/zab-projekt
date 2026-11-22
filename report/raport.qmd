@@ -1,0 +1,104 @@
+---
+title: "Zadanie 1A - analiza braków danych w modelu ANCOVA"
+subtitle: "Zaawansowana analityka biznesowa, metody imputacji danych"
+author:
+- Madej Mateusz 149006
+- Soszka Zofia 149803
+- Gumuła Filip 117751
+- Marut Izabela 149539
+- Witek Julia 148902
+---
+
+## Wprowadzenie
+
+Zbiór `ka13` zawiera wyniki badania o charakterze eksperymentu: 805 jednostek obserwowanych w dwóch
+momentach (`y_t1`, `y_t2`), poddanych działaniu czynnika (TRT = 1) lub należących do grupy kontrolnej
+(TRT = 2), oraz dwie cechy opisujące stan jednostek na początku badania (`x1` ciągła, `x2` skokowa 0/1).
+Celem jest ocena średniej zmiany `chg = y_t2 - y_t1` w grupach na podstawie modelu
+
+`chg = b0 + b1 * TRT + b2 * Y_T1 + e`
+
+z uwzględnieniem braków danych w `y_t2`.
+
+## 1. Analiza struktury danych
+
+### Kontrola jakości
+
+Zmienne skokowe przyjmują wyłącznie dopuszczalne wartości (`trt`: 1, 2; `x2`: 0, 1), w zbiorze nie ma
+zduplikowanych obserwacji. Wartości odstające sprawdzono regułą 3 sigma i regułą kwantylową (IQR).
+W przedziale +- 3 sigma mieści się 98,7-99,8% obserwacji każdej cechy. Reguła IQR wskazuje 0,5-0,9%
+obserwacji nietypowych dla `y_t1` i `x1`, ale 3,3-3,4% dla `y_t2` i `chg`, przy czym dotyczy to
+głównie grupy kontrolnej (6,0% i 5,7% wobec 1,2% i 0,4% w grupie TRT = 1). Wartości nietypowe
+nie wskazują na błędy w danych (maksymalnie |z| ok. 3,7), dlatego pozostają w analizie.
+
+### Charakterystyka grup
+
+| Cecha | Ogółem | TRT = 1 (czynnik) | TRT = 2 (kontrola) | Porównanie grup |
+|---|---|---|---|---|
+| Liczba jednostek | 805 | 380 (47,2%) | 425 (52,8%) | |
+| `y_t1` | 10,91 (1,01) | 10,89 (1,03) | 10,93 (0,98) | t Welcha: p = 0,55 |
+| `x1` | 52,50 (6,00) | 49,90 (5,09) | 54,82 (5,81) | t Welcha: p < 0,001 |
+| `x2 = 1` | 53,8% | 68,2% | 40,9% | chi kwadrat = 59,8; p < 0,001 |
+| `y_t2` (obserwowane) | 10,04 (2,57) | 11,16 (2,22) | 9,08 (2,46) | |
+| `chg` (obserwowane) | -0,80 (2,58) | 0,27 (2,09) | -1,71 (2,61) | |
+| Braki `y_t2` | 283 (35,2%) | 139 (36,6%) | 144 (33,9%) | |
+
+: Średnie (odchylenia standardowe) cech ciągłych i odsetki dla cech skokowych {#tbl-grupy}
+
+Grupy mają porównywalny wynik początkowy `y_t1`, natomiast różnią się cechami bazowymi `x1` i `x2`
+(@tbl-grupy). Cechy te są jednak słabo skorelowane z `y_t2` (|r| < 0,16).
+
+### Rozkłady cech ciągłych
+
+{{< embed ../notebooks/01_struktura.ipynb#fig-boxploty >}}
+
+Rozkłady `y_t1` i `x1` są symetryczne (@fig-boxploty) i zgodne z rozkładem normalnym w obu grupach
+(test Shapiro-Wilka: p od 0,59 do 0,96). Dla `y_t2` i `chg` hipotezę o normalności odrzucamy
+w grupie kontrolnej (p < 0,001), a nie ma podstaw do jej odrzucenia w grupie TRT = 1 (p = 0,41 i 0,24).
+Wykresy kwantylowe (@fig-qq) wskazują, że w grupie kontrolnej są to grubsze ogony przy zachowanej symetrii
+rozkładu (kurtoza `y_t2` 2,56).
+
+{{< embed ../notebooks/01_struktura.ipynb#fig-qq >}}
+
+### Cechy skokowe
+
+Grupy są zbliżonej liczebności. Cecha `x2` jest rozłożona w grupach wyraźnie różnie: `x2 = 1` występuje
+u 68,2% jednostek w grupie TRT = 1 i u 40,9% w grupie kontrolnej (chi kwadrat = 59,8; p < 0,001; @fig-skokowe).
+
+{{< embed ../notebooks/01_struktura.ipynb#fig-skokowe >}}
+
+### Wyniki badania (obserwacje kompletne)
+
+W grupie poddanej działaniu czynnika średni wynik nieznacznie wzrósł (`chg` = 0,27; 95% PU: 0,00; 0,53),
+w grupie kontrolnej spadł (`chg` = -1,71; 95% PU: -2,02; -1,40). Różnica średnich zmian wynosi
+ok. 2 jednostki, a zmienność zmiany jest większa w grupie kontrolnej (odch. std. 2,61 wobec 2,09; @fig-chg).
+
+{{< embed ../notebooks/01_struktura.ipynb#fig-chg >}}
+
+Zależność `y_t2` od `y_t1` jest w grupach różna: w grupie TRT = 1 wynik w t2 rośnie wraz z wynikiem
+początkowym (r = 0,35), w grupie kontrolnej praktycznie od niego nie zależy (r = 0,03; @fig-scatter). Wskazuje to
+na różne nachylenia linii regresji w grupach, co jest istotne dla założeń modelu ANCOVA.
+
+{{< embed ../notebooks/01_struktura.ipynb#fig-scatter >}}
+
+### Zakres i rozkład braków danych
+
+Braki występują wyłącznie w `y_t2` (a więc i w `chg`): 283 z 805 obserwacji (35,2%). Pozostałe cechy
+są kompletne, więc występują tylko dwa wzorce danych (obserwacja kompletna lub brak `y_t2`), czyli
+wzorzec monotoniczny. Odsetek braków jest zbliżony w grupach (36,6% w TRT = 1 i 33,9% w kontroli).
+
+{{< embed ../notebooks/01_struktura.ipynb#fig-braki-y-t1 >}}
+
+Na @fig-braki-y-t1 widać, że w grupie TRT = 1 braki rozkładają się równomiernie na całym zakresie `y_t1`, natomiast w grupie
+kontrolnej są przesunięte w stronę wyższych wartości `y_t1`. Ponieważ w tej grupie zmiana maleje
+wraz z `y_t1`, średnia `chg` z obserwacji kompletnych może być zawyżona.
+
+### Podsumowanie punktu 1
+
+1. Dane są dobrej jakości: brak błędnych wartości i duplikatów, obserwacje nietypowe pozostają w analizie.
+2. Braki dotyczą wyłącznie `y_t2` (35,2%), mają wzorzec monotoniczny i podobny odsetek w obu grupach.
+3. Grupy mają porównywalny wynik początkowy `y_t1`, ale różnią się cechami bazowymi `x1` i `x2`.
+4. Na obserwacjach kompletnych średnia zmiana wynosi 0,27 w grupie TRT = 1 i -1,71 w grupie kontrolnej.
+   Zależność `y_t2` od `y_t1` różni się między grupami, a w grupie kontrolnej rozkład zmiany ma grubsze
+   ogony i większą zmienność.
+

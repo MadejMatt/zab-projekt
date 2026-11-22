@@ -1,0 +1,19 @@
+project:
+  type: default
+  render:
+    - report/raport.qmd
+
+# Notebooki w repo nie mają zapisanych wyników (nbstripout),
+# więc przy renderowaniu raportu Quarto uruchamia je od nowa.
+execute:
+  enabled: true
+
+lang: pl
+
+format:
+  html:
+    toc: true
+    toc-title: Spis treści
+    embed-resources: true   # jeden plik HTML, gotowy do wysłania
+    fig-cap-location: bottom
+    notebook-links: false   # bez linków do notebooków (w wysłanym HTML byłyby martwe)
