@@ -1,0 +1,44 @@
+## 3. Model ANCOVA przy MCAR, MAR i MNAR
+
+### 3.1 Analiza kompletnych obserwacji (MCAR)
+
+Na początek oszacowano model bazowy wyłącznie na kompletnych obserwacjach. Takie podejście jest poprawne przy założeniu MCAR, czyli wtedy, gdy braki danych w `y_t2` są całkowicie losowe i nie zależą ani od innych zmiennych, ani od samej brakującej wartości. Ponieważ tego założenia nie da się udowodnić na samej próbie, ten wariant służy głównie jako punkt odniesienia. W całym zbiorze (805 obserwacji) brakuje 283 wartości `y_t2` (35,2%), a pozostałe zmienne są pełne, więc do estymacji wykorzystano 522 obserwacje.
+
+Metodą najmniejszych kwadratów (MNK) oszacowano model:
+
+$$chg_i = \beta_0 + \beta_1 TRT_i + \beta_2 Y_{T1,i} + \varepsilon_i$$
+
+Zmienna `TRT` jest zakodowana zgodnie z poleceniem (1 oznacza czynnik, a 2 grupę kontrolną). Przy takim kodowaniu parametr $\beta_1$ pokazuje różnicę średniej zmiany (grupa kontrolna minus badana) przy ustalonym poziomie `y_t1`. Ujemna wartość oznacza zatem większą zmianę w grupie badanej.
+
+{{< embed ../notebooks/03_mcar_mar.ipynb#tbl-mcar >}}
+
+Oszacowanie $\beta_1$ wyniosło -2,037 przy błędzie standardowym SE = 0,204 oraz 95% przedziale ufności od -2,438 do -1,636 przy p < 0,001 (@tbl-mcar). Na poziomie istotności 0,05 odrzucamy hipotezę zerową $H_0: \beta_1 = 0$, co wskazuje na istotny efekt czynnika. Przy tym samym wyniku początkowym średnia zmiana w grupie badanej była o około 2,04 większa niż w kontrolnej. Ujemny i istotny jest także współczynnik przy `y_t1` ($\beta_2 = -0{,}578$, p < 0,001), co oznacza, że wyższy wynik początkowy wiązał się z mniejszą zmianą.
+
+Wyniki z analizy kompletnych przypadków są nieobciążone przy założeniu MCAR, natomiast przy MAR mogą być obciążone. Wstępna regresja logistyczna dla wskaźnika braku `y_t2` względem `y_t1`, `x1`, `x2` i `TRT` wykazała istotny związek braków ze zmienną `y_t1` (p = 0,005). Przemawia to przeciwko założeniu MCAR i uzasadnia zastosowanie imputacji wielokrotnej w kolejnym kroku.
+
+### 3.2 Specyfikacja modelu imputacyjnego
+
+Ponieważ braki danych dotyczą wyłącznie zmiennej `y_t2`, imputację przeprowadzono tylko dla niej, a zmienną `chg` policzono dopiero na uzupełnionych zbiorach jako `y_t2 - y_t1`. Pozwala to zachować spójność tej zależności w każdym zbiorze bez ingerowania w wartości pierwotnie zaobserwowane.
+
+Jako model imputacyjny przyjęto regresję liniową `y_t2` względem `y_t1`, `TRT`, `x1`, `x2` oraz interakcji `TRT` i `y_t1`:
+
+$$Y_{T2,i} = \gamma_0 + \gamma_1 Y_{T1,i} + \gamma_2 D_i + \gamma_3 x_{1,i} + \gamma_4 x_{2,i} + \gamma_5 D_i Y_{T1,i} + u_i, \qquad u_i \sim N(0, \sigma^2)$$
+
+Zmienna zero-jedynkowa $D_i$ przyjmuje wartość 1 dla grupy kontrolnej (`TRT` = 2) oraz 0 dla grupy badanej (`TRT` = 1). Dobór predyktorów wynika z kilku przesłanek:
+
+- `y_t1` i `TRT` wchodzą do docelowego modelu ANCOVA, więc ich pominięcie w imputacji osłabiłoby badane zależności;
+- zmienna `y_t1` wiąże się z występowaniem braków w `y_t2` (p = 0,005), dlatego jej uwzględnienie jest potrzebne do skorygowania mechanizmu MAR;
+- interakcja `TRT` z `y_t1` okazała się istotna statystycznie (test F: F = 11,00, p = 0,001) – nachylenie względem `y_t1` wynosi ok. 0,78 w grupie badanej i ok. 0,09 w grupie kontrolnej (@tbl-model-imp), więc pominięcie tego składnika zniekształciłoby imputowane wartości;
+- zmienne `x1` i `x2` nie są istotne na poziomie 0,05 (odpowiednio p = 0,058 oraz p = 0,32), jednak pozostawiono je w modelu jako zmienne pomocnicze, aby wykorzystać jak najwięcej informacji o obserwacjach.
+
+{{< embed ../notebooks/03_mcar_mar.ipynb#tbl-model-imp >}}
+
+Do uzupełnienia braków zastosowano imputację regresyjną z losowaniem parametrów z rozkładu a posteriori, co pozwala uwzględnić niepewność estymacji modelu imputacyjnego. Wygenerowano $m = 30$ zbiorów danych (z ziarnem losowości 42 dla zachowania powtarzalności wyników). W każdej iteracji wykonywano kolejno trzy kroki:
+
+1. Losowano wariancję reszt $\tilde\sigma^2 = (n - k)\hat\sigma^2 / \chi^2_{n-k}$, gdzie $n = 522$ to liczba kompletnych obserwacji `y_t2`, a $k = 6$ to liczba parametrów modelu.
+2. Losowano wektor współczynników $\tilde\gamma = \hat\gamma + \tilde\sigma A^{T}\tilde u$, gdzie $\tilde u \sim N(0, I)$ oraz $A^{T}A = (X^{T}X)^{-1}$.
+3. Brakujące wartości wyznaczano ze wzoru $x_i^{T}\tilde\gamma + \tilde\sigma \varepsilon_i$, przy czym $\varepsilon_i \sim N(0,1)$.
+
+Zgodnie z podejściem omawianym na zajęciach wybrano model z normalnym składnikiem losowym zamiast metody PMM. Warto jednak zaznaczyć pewne ograniczenie tego założenia – reszty modelu imputacyjnego są niemal symetryczne (skośność 0,06), ale mają grubsze ogony niż rozkład normalny (kurtoza nadmiarowa 2,0), przez co wartości uzupełnione mogą mieć nieco lżejsze ogony niż obserwowane.
+
+W analizie MAR oraz dalszej analizie MNAR wykorzystano tę samą funkcję `impute()`. Przesunięcie $\delta$ jest w niej dodawane dopiero do wylosowanych wartości `y_t2`, więc przyjęcie $\delta = 0$ daje bezpośrednio scenariusz MAR.
