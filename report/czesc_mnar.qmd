@@ -1,0 +1,22 @@
+### 3.5 Analiza wrażliwości (MNAR, tipping-point)
+
+Aby sprawdzić, jak bardzo odstępstwo od założenia MAR wpłynęłoby na wniosek o efekcie czynnika, przeprowadzono analizę tipping-point dla modelu `chg ~ trt + y_t1` na zbiorze `ka13.csv` ($N = 805$), z użyciem funkcji `impute()` i reguł Rubina ($m = 30$, seed = 42). Do wylosowanych wartości $Y_{T2}$ w grupie badanej (`TRT = 1`) dodawano przesunięcie $\delta_{TRT=1}$, przy zerowym przesunięciu w grupie kontrolnej. Dla $\delta = 0$ otrzymano dokładnie wynik z podrozdziału 3.3 ($\bar{\beta}_1 = -2{,}0636$, SE = 0,2121).
+
+Ze względu na kodowanie `TRT` parametr $\bar{\beta}_1$ wyraża różnicę średniej zmiany (kontrola minus badana), więc przesunięcie $Y_{T2}$ w grupie badanej w dół (ujemne $\delta_{TRT=1}$) zmniejsza różnicę między grupami i przybliża $\bar{\beta}_1$ do zera.
+
+Na siatce od 0 do −8 (krok −0,25) zależność $\bar{\beta}_1$ od $\delta_{TRT=1}$ jest praktycznie liniowa: każde −1,0 w $\delta_{TRT=1}$ zmienia $\bar{\beta}_1$ o ok. +0,366, a SE rośnie powoli z 0,2121 do ok. 0,24 w pobliżu progu. Moment utraty istotności ($\alpha = 0{,}05$) wyznaczono na gęstszej siatce od −4,0 do −5,0 (krok −0,05).
+
+{{< embed ../notebooks/03b_mnar_tipping_point.ipynb#fig-tipping >}}
+
+Pierwszy krok z $p \ge 0{,}05$ wypada przy $\delta_{TRT=1} = -4{,}40$ ($\bar{\beta}_1 = -0{,}4544$, $p = 0{,}0559$). Przy $-4{,}50$ otrzymujemy $\bar{\beta}_1 = -0{,}4178$ (SE = 0,2372, $p = 0{,}0798$), a 95% przedział ufności $[-0{,}8857;\ 0{,}0501]$ obejmuje już zero. Punkt krytyczny wynosi zatem $\delta^*_{TRT=1} \approx -4{,}40$.
+
+Merytorycznie próg ten odpowiada ok. 2,1 SD zmiany w grupie badanej (SD $\approx$ 2,09) i ok. 1,7 SD wobec SD obserwowanej zmiany w całej próbie (2,58). Przy średniej `chg` $\approx$ 0,27 w grupie badanej oznaczałoby to, że średnia zmiana wśród osób z brakami musiałaby wynieść ok. −4 (przy założeniu, że imputacja MAR daje dla braków średnią zbliżoną do obserwowanej), czyli znacznie poniżej obserwowanej średniej w grupie kontrolnej (−1,71). Wniosek o istotnym efekcie można uznać za odporny, o ile tak silny, selektywny spadek wyłącznie u osób rezygnujących z grupy badanej jest mało wiarygodny; jest to ocena merytoryczna, nie wynik testu.
+
+Analiza ma dwa ograniczenia: (1) badano tylko przesunięcie w grupie badanej ($\delta_{TRT=2} = 0$); symetryczny scenariusz z dodatnim $\delta_{TRT=2}$ również zmniejszałby różnicę między grupami; (2) mechanizm MNAR, podobnie jak MCAR i MAR, nie jest weryfikowalny na podstawie samych obserwowanych danych.
+
+## 4. Podsumowanie
+
+- **MCAR vs MAR.** Analiza kompletnych obserwacji ($n = 522$: $\hat{\beta}_1 = -2{,}037$, SE = 0,204) i imputacja wielokrotna ($m = 30$, $n = 805$: $\bar{\beta}_1 = -2{,}0636$, SE = 0,2121, $\lambda \approx 0{,}398$) dają bardzo zbliżone oszacowania (różnica ok. 0,13 SE); SE w MAR jest o ok. 4% wyższy, bo uwzględnia niepewność imputacji. Braki w `y_t2` wiążą się z `y_t1` ($p = 0{,}005$), co przemawia przeciwko MCAR; MAR pozostaje założeniem niesprawdzalnym.
+- **Kierunek i wielkość efektu.** Ujemny znak $\beta_1$ wynika z kodowania (`TRT` = 1 badana, 2 kontrola): przy tym samym `y_t1` średnia zmiana w grupie badanej była o ok. 2 jednostki większa niż w kontrolnej.
+- **Odporność na MNAR.** Efekt przestaje być istotny dopiero przy $\delta^*_{TRT=1} \approx -4{,}40$ ($p = 0{,}0559$; przy −4,50 $p = 0{,}0798$ i przedział obejmuje zero), czyli ok. 2,1 SD zmiany w grupie badanej (1,7 SD wobec SD z całej próby), co oznaczałoby średnią zmianę u rezygnujących rzędu −4. Przy założeniu, że takie przesunięcie jest mało wiarygodne, wniosek o istotnym efekcie czynnika pozostaje odporny.
+- **Ograniczenia.** Nie sprawdzono scenariusza z dodatnim $\delta_{TRT=2}$; rzeczywisty mechanizm braków nie podlega testowaniu na obserwowanych danych.
