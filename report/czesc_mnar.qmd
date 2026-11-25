@@ -4,7 +4,7 @@ Aby sprawdzić, jak bardzo odstępstwo od założenia MAR wpłynęłoby na wnios
 
 Ze względu na kodowanie `TRT` (`1` – badana, `2` – kontrolna) parametr $\bar{\beta}_1$ wyraża różnicę średniej zmiany między grupami, więc przesunięcie $Y_{T2}$ w grupie badanej w dół (ujemne $\delta_{TRT=1}$) zmniejsza różnicę między grupami i przybliża $\bar{\beta}_1$ do zera.
 
-Na siatce od $0$ do $-8$ (krok $-0{,}25$) zależność $\bar{\beta}_1$ od $\delta_{TRT=1}$ jest praktycznie liniowa: każde $-1{,}0$ w $\delta_{TRT=1}$ zmienia $\bar{\beta}_1$ o ok. $+0{,}366$, a $\mathrm{SE}$ rośnie powoli z $0{,}2121$ do ok. $0{,}24$ w pobliżu progu. Moment utraty istotności ($\alpha = 0{,}05$) wyznaczono na gęstszej siatce od $-4{,}0$ do $-5{,}0$ (krok $-0{,}05$).
+Na siatce od $0$ do $-8$ (krok $-0{,}25$) zależność $\bar{\beta}_1$ od $\delta_{TRT=1}$ jest praktycznie liniowa: każde $-1{,}0$ w $\delta_{TRT=1}$ zmienia $\bar{\beta}_1$ o ok. $+0{,}366$, a $\mathrm{SE}$ rośnie powoli z $0{,}2121$ do ok. $0{,}24$ w pobliżu progu. Moment utraty istotności ($\alpha = 0{,}05$) wyznaczono na gęstszej siatce od $-4{,}0$ do $-5{,}0$ (krok $-0{,}05$). Analogicznie dla dodatniego przesunięcia w grupie kontrolnej (`delta_trt2 > 0`, przy `delta_trt1 = 0`) zastosowano siatkę od $0$ do $8$ z krokiem $0{,}25$, a następnie gęstą siatkę w przedziale od $4{,}50$ do $4{,}75$ z krokiem $0{,}05$.
 
 ![Analiza tipping-point dla parametru $\beta_1$ w scenariuszach przesunięcia $\delta_{TRT=1}$ i $\delta_{TRT=2}$](figures/mnar_tipping_point.png){#fig-tipping}
 
