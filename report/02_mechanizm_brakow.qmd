@@ -1,0 +1,73 @@
+## 2. Mechanizm powstawania braków danych
+
+Celem tej części jest ocena, czy prawdopodobieństwo braku `y_t2` zależy od pozostałych cech, oraz wskazanie
+cech, za pomocą których można dokonać korekty oszacowań przez imputację. Ponieważ braki występują wyłącznie
+w `y_t2`, mechanizm braków opisuje wskaźnik $M_i$ równy 1, gdy $y_{t2,i}$ jest brakujące, oraz 0 w przeciwnym razie.
+Rozważamy trzy mechanizmy:
+
+- **MCAR:** $P(M=1 \mid y_{t1}, y_{t2}, x_1, x_2, trt) = P(M=1)$ – brak nie zależy od żadnej cechy;
+- **MAR:** $P(M=1 \mid y_{t1}, y_{t2}, x_1, x_2, trt) = P(M=1 \mid y_{t1}, x_1, x_2, trt)$ – brak zależy wyłącznie od cech obserwowanych;
+- **MNAR:** prawdopodobieństwo braku zależy od samej wartości $y_{t2}$.
+
+Zależność $M$ od cech oceniono metodą I (porównanie średnich cech ciągłych `y_t1` i `x1` w grupach wyznaczonych
+przez $M$, test t Welcha) i metodą II (zależność $M$ od cech skokowych `trt` i `x2`, test chi kwadrat i V Craméra),
+a następnie w modelu regresji logistycznej dla $P(M=1)$. Brak istotnych zależności wskazywałby na MCAR, natomiast
+istotna zależność od cech obserwowanych oznacza MAR lub MNAR – na podstawie próby nie można rozstrzygnąć, który
+z tych mechanizmów jest właściwy.
+
+### Metoda I – cechy ciągłe
+
+| Cecha | Zakres | Średnia (M = 0) | Średnia (M = 1) | d Cohena | p |
+|---|---|---|---|---|---|
+| `y_t1` | łącznie | 10,84 | 11,05 | 0,21 | 0,006 |
+| `y_t1` | TRT = 1 | 10,89 | 10,88 | -0,01 | 0,898 |
+| `y_t1` | TRT = 2 | 10,79 | 11,21 | 0,44 | < 0,001 |
+| `x1` | łącznie | 52,51 | 52,47 | -0,01 | 0,932 |
+| `x1` | TRT = 1 | 50,13 | 49,50 | -0,13 | 0,244 |
+| `x1` | TRT = 2 | 54,56 | 55,35 | 0,14 | 0,207 |
+
+: Średnie cech ciągłych przy obserwowanym (M = 0) i brakującym (M = 1) `y_t2`, test t Welcha {#tbl-metoda1}
+
+Średni wynik początkowy `y_t1` jest istotnie wyższy u jednostek z brakiem `y_t2` (różnica 0,21; p = 0,006;
+@tbl-metoda1). Zależność ta występuje wyłącznie w grupie kontrolnej, gdzie różnica wynosi 0,42 (d Cohena = 0,44;
+p < 0,001), natomiast w grupie TRT = 1 jest praktycznie zerowa (p = 0,90; @fig-boxploty-M). Cecha `x1` nie różni
+jednostek z brakiem i bez braku `y_t2` ani łącznie, ani w grupach (p > 0,2).
+
+{{< embed ../notebooks/02_mechanizm_brakow.ipynb#fig-boxploty-M >}}
+
+### Metoda II – cechy skokowe
+
+Odsetek braków nie zależy istotnie od grupy (36,6% w TRT = 1 wobec 33,9% w kontroli; chi kwadrat = 0,64; p = 0,424)
+ani od `x2` (35,5% przy `x2 = 0` wobec 34,9% przy `x2 = 1`; chi kwadrat = 0,03; p = 0,856). Siła asocjacji jest
+znikoma (V Craméra 0,028 i 0,006). Także w ramach grup zależność od `x2` jest nieistotna (p = 0,123 w TRT = 1
+i p = 0,399 w kontroli).
+
+### Model skłonności do braku
+
+Testy metod I i II oceniają każdą cechę osobno. Ponieważ grupy różnią się cechami bazowymi (punkt 1), wpływ
+wszystkich cech jednocześnie oceniono w modelu logistycznym $\text{logit}\,P(M=1) = \gamma_0 + \gamma_1 y_{t1} + \gamma_2 x_1 + \gamma_3 x_2 + \gamma_4 trt$
+(model A) oraz w modelu rozszerzonym o interakcję $y_{t1} \times trt$ (model B).
+
+W modelu A istotna jest jedynie `y_t1` (OR = 1,24 na jednostkę; 95% PU: 1,07–1,43; p = 0,005), natomiast `x1`,
+`x2` i `trt` są nieistotne (p > 0,3). Dodanie interakcji istotnie poprawia model (test LR = 9,80; p = 0,002;
+AIC 1044,9 → 1037,1). Efekt `y_t1` jest istotny tylko w grupie kontrolnej: wzrost `y_t1` o jednostkę zwiększa
+szansę braku `y_t2` ok. 1,58 razy (p < 0,001), podczas gdy w grupie TRT = 1 OR = 0,99 (p = 0,892).
+Przewidywane prawdopodobieństwo braku jest w grupie TRT = 1 stałe (ok. 0,36), a w grupie kontrolnej rośnie
+od ok. 0,1 do ok. 0,7 wraz z `y_t1`, zgodnie z odsetkami empirycznymi (@fig-prawdopodobienstwo-braku).
+Zdolność dyskryminacyjna modeli jest jednak niska (AUC 0,57–0,58), czyli obserwowane cechy wyjaśniają tylko
+niewielką część mechanizmu powstawania braków.
+
+{{< embed ../notebooks/02_mechanizm_brakow.ipynb#fig-prawdopodobienstwo-braku >}}
+
+### Podsumowanie punktu 2
+
+1. Braki `y_t2` nie są całkowicie losowe – odrzucamy MCAR. Prawdopodobieństwo braku zależy od wyniku
+   początkowego `y_t1`, ale wyłącznie w grupie kontrolnej (jednostki z wyższym `y_t1` częściej nie mają pomiaru w t2).
+2. Zależność od cechy obserwowanej jest zgodna z mechanizmem MAR. Nie można jednak wykluczyć MNAR (brak może
+   zależeć od samego `y_t2`), co uzasadnia analizę wrażliwości (tipping-point) w punkcie 3.
+3. Do korekty oszacowań przez imputację należy wykorzystać `y_t1` oraz `trt`. Ze względu na interakcję
+   `y_t1 × trt` model imputacyjny powinien uwzględniać różne zależności w grupach. W grupie kontrolnej `y_t1` jest
+   jednak praktycznie nieskorelowane z `y_t2` (r = 0,03), więc imputacja oparta na `y_t1` zredukuje obciążenie
+   tylko w niewielkim stopniu.
+4. Cechy `x1` i `x2` nie są związane z brakami. Mogą wejść do modelu imputacyjnego jako cechy pomocnicze,
+   ale nie korygują obciążenia wynikającego z braków.
