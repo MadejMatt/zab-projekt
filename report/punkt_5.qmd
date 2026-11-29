@@ -1,0 +1,40 @@
+## 5. Diagnostyka imputacji w kontekście modelu ANCOVA
+
+Standardowe miary błędu predykcji (np. RMSE) czy porównanie samych rozkładów brzegowych przed i po uzupełnieniu braków nie odpowiadają na pytanie, na ile zastosowana imputacja pozwala odzyskać precyzję estymacji efektu czynnika $\beta_1$ w modelu ANCOVA oraz czy nie zniekształca zależności strukturalnych między zmiennymi. Z tego względu ocenę imputacji przeprowadzono na dwóch poziomach: wnioskowania o parametrach docelowego modelu oraz zachowania relacji warunkowych w podgrupach.
+
+### 5.1 Wybrane miary diagnostyczne
+
+**1. Odsetek utraconej informacji ($FMI$) oraz względny przyrost wariancji ($RIV$).**
+Surowy odsetek braków w zmiennej `y_t2` wynosi $p_{miss} = 35{,}16\%$ (283 z 805 obserwacji)[cite: 2]. Wskaźnik $FMI(\hat{\beta}_j)$ mierzy natomiast rzeczywistą część całkowitej wariancji estymatora w docelowym modelu ANCOVA, która wynika z niepewności imputacyjnej po zastosowaniu reguł Rubina[cite: 2]:
+
+$$FMI(\hat{\beta}_j) = \frac{RIV_j + \frac{2}{\nu_j + 3}}{RIV_j + 1}, \qquad RIV_j = \frac{(1 + \frac{1}{m}) s_{M,j}^2}{s_{W,j}^2}$$
+
+gdzie $s_{W,j}^2$ oznacza średnią wariancję wewnątrz zbiorów imputacyjnych, $s_{M,j}^2$ wariancję między zbiorami, a $\nu_j$ skorygowaną liczbę stopni swobody Barnarda–Rubina[cite: 2]. Jeśli predyktory w modelu imputacyjnym (`y_t1`, `trt`, `x1`, `x2` wraz z interakcjami) skutecznie wyjaśniają brakującą zmienną `y_t2`, to $FMI(\hat{\beta}_1) < p_{miss}$[cite: 2]. Relacja $1 - FMI / p_{miss}$ określa bezpośrednio, jaki odsetek informacji utraconej wskutek braków danych udało się odzyskać dzięki zmiennym pomocniczym. Dodatkowo wyznaczono efektywność względną $RE = (1 + FMI / m)^{-1}$, aby zweryfikować dobór liczby replikacji $m = 30$.
+
+**2. Zgodność nachyleń warunkowych $Y_{T2} \mid (Y_{T1}, TRT)$ oraz test Kołmogorowa–Smirnowa (KS) dla standaryzowanych reszt.**
+Jak wykazano w części 1 oraz w podrozdziale 3.2, zależność `y_t2` od `y_t1` ma odmienne nachylenie w grupie badanej i kontrolnej[cite: 2]. Porównanie samych średnich brzegowych mogłoby ukryć spłaszczenie regresji w którejś z grup. Dlatego porównano nachylenia prostej regresji `y_t2` względem `y_t1` oraz rozkład standaryzowanych reszt między obserwacjami kompletnymi ($M = 0$) a wartościami imputowanymi ($M = 1$) osobno dla `TRT = 1` i `TRT = 2`[cite: 3].
+
+### 5.2 Ocena odzysku informacji (FMI, RIV, RE)
+
+| Parametr modelu ANCOVA | Estymator $\bar{\theta}$ | SE całkowity | Stopnie swobody $\nu$ | $RIV$ | $FMI$ | Efektywność $RE$ ($m=30$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Wyraz wolny ($\beta_0$) | 6,3608 | 0,9955 | 154,12 | 0,2327 | 19,86% | 99,34% |
+| Efekt grupy ($\beta_1$: `TRT = 2`) | -2,0636 | 0,2121 | 132,88 | 0,3694 | 28,05% | 99,07% |
+| Wynik początkowy ($\beta_2$: `y_t1`) | -0,5632 | 0,0921 | 128,45 | 0,2735 | 22,67% | 99,25% |
+
+: Diagnostyka utraty informacji według reguł Rubina dla parametrów modelu ANCOVA ($m = 30$, surowy odsetek braków $p_{miss} = 35{,}16\%$) {#tbl-fmi}
+
+Mimo że w zbiorze brakuje 35,16% pomiarów końcowych `y_t2`, dla efektu czynnika $\beta_1$ odsetek utraconej informacji wynosi 28,05% ($RIV = 0{,}3694$, $\nu = 132{,}88$; @tbl-fmi)[cite: 2]. Uwzględnienie zmiennych pomocniczych w modelu imputacyjnym pozwoliło zatem odzyskać nieco ponad 20% informacji utraconej przez braki danych względem analizy kompletnych obserwacji. Efektywność względna $RE = 99{,}07\%$ wskazuje dodatkowo, że przyjęcie $m = 30$ imputacji ogranicza błąd symulacji Monte Carlo do pomijalnego poziomu.
+
+### 5.3 Zachowanie relacji warunkowych modelu ANCOVA
+
+| Grupa | Nachylenie (obs.) | Nachylenie (imp.) | Różnica $\Delta$ | SD reszt (obs.) | SD reszt (imp.) | Statystyka KS | p (test KS) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `TRT = 1` (badana) | 0,7726 | 0,8298 | +0,0573 | 2,0850 | 2,3136 | 0,0338 | 0,9482 |
+| `TRT = 2` (kontrolna) | 0,0913 | 0,0580 | -0,0333 | 2,4672 | 2,3137 | 0,0961 | 0,0142 |
+
+: Porównanie warunkowej zależności `y_t2` od `y_t1` oraz rozkładu reszt między danymi obserwowanymi ($M = 0$) a imputowanymi ($M = 1$) {#tbl-struct-ancova}
+
+![Diagnostyka imputacji wielokrotnej: (A) zachowanie warunkowej zależności `y_t2` względem `y_t1` w grupach badanej i kontrolnej; (B) porównanie odsetka utraconej informacji ($FMI$) z surowym odsetkiem braków](figures/diagnostyka_imputacji.png){#fig-diag-imp}
+
+Zestawienie w @tbl-struct-ancova oraz na @fig-diag-imp pokazuje, że procedura imputacyjna zachowuje różnicę nachyleń prostych regresji między grupami ($\Delta = +0{,}0573$ w grupie badanej oraz $\Delta = -0{,}0333$ w grupie kontrolnej), bez efektu sztucznego uśrednienia nachyleń[cite: 2]. W grupie `TRT = 1` rozkład standaryzowanych reszt po imputacji nie odbiega od rozkładu obserwowanego ($D = 0{,}0338$, $p = 0{,}9482$). W grupie kontrolnej `TRT = 2`, gdzie prawdopodobieństwo braku danych silnie zależało od `y_t1` (część 2), widoczna jest niewielka, lecz istotna statystycznie różnica w rozkładzie reszt ($D = 0{,}0961$, $p = 0{,}0142$), wynikająca z przyjęcia stałej wariancji składnika losowego w modelu imputacyjnym[cite: 2, 3]. Wskazuje to, że przy ewentualnym odstępstwie od założenia MAR najbardziej wrażliwa pozostaje grupa kontrolna, co uzasadnia przeprowadzoną w podrozdziale 3.5 analizę wrażliwości tipping-point.
